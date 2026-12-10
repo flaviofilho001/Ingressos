@@ -8,8 +8,23 @@ on:
 
 jobs:
   backend-ci:
-    name: Build Backend (.NET 10)
+    name: Build & Test Backend (.NET 10)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ingressos_user
+          POSTGRES_PASSWORD: ingressos_password
+          POSTGRES_DB: ingressos_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout do repositório
@@ -25,3 +40,8 @@ jobs:
 
       - name: Compilar solução (.NET 10)
         run: dotnet build Ingressos.sln --configuration Release --no-restore
+
+      - name: Executar testes unitários e de integração (estrito)
+        env:
+          TEST_DATABASE_URL: Host=localhost;Port=5432;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password
+        run: dotnet test Ingressos.sln --configuration Release --no-build --verbosity normal

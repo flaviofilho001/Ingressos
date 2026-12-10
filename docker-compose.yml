@@ -59,6 +59,55 @@ services:
       timeout: 5s
       retries: 5
 
+  # ---------------------------------------------------------------------------
+  # 4. MICROSSERVICO DE RESERVAS E CATALOGO (.NET 10 — FLAVIO)
+  # ---------------------------------------------------------------------------
+  reservation-service:
+    build:
+      context: .
+      dockerfile: services/ReservationService/Dockerfile
+    container_name: ingressos-reservation-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password
+      POSTGRES_SCHEMA: reservation_schema
+      ConnectionStrings__Redis: redis:6379
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__User: guest
+      RabbitMQ__Password: guest
+      TEST_API_KEY: kit-avaliacao
+    ports:
+      - "5001:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # 5. API GATEWAY UNIFICADO (.NET 10 YARP — PORTA 8080 PARA KIT ESD-CARGA-TICKETS)
+  # ---------------------------------------------------------------------------
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/ApiGateway/Dockerfile
+    container_name: ingressos-api-gateway
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Services__ReservationUrl: http://reservation-service:8080
+      Services__OrderSagaUrl: ""
+      Services__PaymentUrl: ""
+    ports:
+      - "8080:8080"
+    depends_on:
+      - reservation-service
+
 volumes:
   pgdata:
   redisdata:
