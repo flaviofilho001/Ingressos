@@ -19,18 +19,20 @@ builder.WebHost.ConfigureKestrel(k =>
     k.Limits.MaxRequestBodySize = 200 * 1024 * 1024;
 });
 
-var rawPg = builder.Configuration["DATABASE_URL"]
-    ?? builder.Configuration.GetConnectionString("Database")
-    ?? "Host=localhost;Port=5432;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password";
+builder.Services.AddDbContext<ReservationDbContext>((sp, opt) =>
+{
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    var rawPg = cfg["DATABASE_URL"]
+        ?? cfg.GetConnectionString("Database")
+        ?? "Host=localhost;Port=5433;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password";
+    var schema = cfg["POSTGRES_SCHEMA"] ?? ReservationDbContext.Schema;
+    var normalizedPg = ConnectionStringHelper.NormalizePostgres(rawPg, schema);
 
-var schema = builder.Configuration["POSTGRES_SCHEMA"] ?? ReservationDbContext.Schema;
-var normalizedPg = ConnectionStringHelper.NormalizePostgres(rawPg, schema);
-
-builder.Services.AddDbContext<ReservationDbContext>(opt =>
     opt.UseNpgsql(normalizedPg, npgsql =>
     {
         npgsql.MigrationsHistoryTable("__ef_migrations_history", schema);
-    }));
+    });
+});
 
 // Redis (opcional/resiliente: se indisponivel, degrada sem derrubar a API).
 var rawRedis = builder.Configuration["REDIS_URL"]

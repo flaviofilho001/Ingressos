@@ -44,7 +44,7 @@ docker compose up -d --build
 - **API Gateway Unificado (porta do kit)**: `http://localhost:8080/health`
 - **ReservationService (direto)**: `http://localhost:5001/health`
 - **RabbitMQ Management**: `http://localhost:15672` (`guest` / `guest`)
-- **PostgreSQL 16**: `localhost:5432` (`ingressos_user` / `ingressos_password` / `ingressos_db`)
+- **PostgreSQL 16**: `localhost:5433` (`ingressos_user` / `ingressos_password` / `ingressos_db`) — porta `5433` no host para não conflitar com PostgreSQL local instalado no Windows
 - **Redis 7**: `localhost:6379`
 
 ### 2. Compilar e rodar os testes `.NET 10`

@@ -20,26 +20,20 @@ namespace Ingressos.ReservationService.Tests;
 public sealed class ReservationApiFactory : WebApplicationFactory<Program>
 {
     private const string DefaultTestConn =
-        "Host=localhost;Port=5432;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password";
+        "Host=localhost;Port=5433;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var pg = Environment.GetEnvironmentVariable("TEST_DATABASE_URL") ?? DefaultTestConn;
 
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, config) =>
-        {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["DATABASE_URL"] = pg,
-                ["POSTGRES_SCHEMA"] = "reservation_schema",
-                ["REDIS_URL"] = "disabled",
-                ["Messaging:UseInMemory"] = "true",
-                ["TEST_API_KEY"] = "kit-avaliacao",
-                ["RateLimit:PermitLimit"] = "500",
-                ["RateLimit:QueueLimit"] = "500"
-            });
-        });
+        builder.UseSetting("DATABASE_URL", pg);
+        builder.UseSetting("POSTGRES_SCHEMA", "reservation_schema");
+        builder.UseSetting("REDIS_URL", "disabled");
+        builder.UseSetting("Messaging:UseInMemory", "true");
+        builder.UseSetting("TEST_API_KEY", "kit-avaliacao");
+        builder.UseSetting("RateLimit:PermitLimit", "500");
+        builder.UseSetting("RateLimit:QueueLimit", "500");
     }
 }
 
