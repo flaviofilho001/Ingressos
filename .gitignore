@@ -1,0 +1,24 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+coverage/
+*.trx
+
+# Rider / VS Code
+.idea/
+.vscode/
+
+# Node / Frontend
+node_modules/
+dist/
+
+# Logs e arquivos temporarios
+*.log
+.env
+.env.local
+resultados/

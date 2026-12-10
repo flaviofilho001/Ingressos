@@ -1,4 +1,121 @@
 ================================================================================
+PROJETO 01 - DEFINICAO DO GRUPO E TEMA
+Data de entrega: 09/10/2026
+================================================================================
+
+PROJETO: Sistema de Venda de Ingressos com Reserva de Assentos
+REPOSITORIO: https://github.com/flaviofilho001/Ingressos
+
+--------------------------------------------------------------------------------
+1. FORMACAO DA EQUIPE (5 INTEGRANTES)
+--------------------------------------------------------------------------------
+
+| N  | Nome completo          | GitHub                       | E-mail / Contato      |
+|----|------------------------|------------------------------|-----------------------|
+| 1  | Flavio Filho (*)       | github.com/flaviofilho001    | 20230146390           |
+| 2  | John Victor (*)        | github.com/johnvictor01      | 20220125879           |
+
+
+Distribuicao inicial de responsabilidades:
+  - Integrante 1: Servico de Reservas e controle de assentos, documentação, Transactional Outbox, mensageria e eventos
+  - Integrante 2: Servico de Pagamentos (simulado), Orquestracao SAGA,compensações, API Gateway/Catalogo de eventos, testes e idempotencia
+
+--------------------------------------------------------------------------------
+2. TEMA ESCOLHIDO
+--------------------------------------------------------------------------------
+
+Tema livre, proposto pela equipe:
+
+  "Venda de ingressos com reserva de assentos: reserva temporaria, pagamento
+   simulado, idempotencia em tentativas repetidas, SAGA para compensacao e
+   Transactional Outbox."
+
+--------------------------------------------------------------------------------
+3. PROPOSTA ESCRITA DO TEMA (PARA APROVACAO DO PROFESSOR)
+--------------------------------------------------------------------------------
+
+3.1 Contexto e problema
+
+Na venda online de ingressos para shows, teatros e eventos esportivos, muitos
+usuarios disputam os mesmos assentos ao mesmo tempo. Sem controle adequado,
+ocorrem problemas classicos de sistemas distribuidos: o mesmo assento vendido
+duas vezes, assentos bloqueados indefinidamente por usuarios que desistiram,
+cobrancas duplicadas quando o cliente clica varias vezes em "pagar" e
+inconsistencia entre servicos quando uma etapa da compra falha no meio do
+processo.
+
+3.2 Objetivo
+
+Desenvolver um sistema de venda de ingressos com reserva de assentos que
+garanta consistencia e confiabilidade em um ambiente com multiplos servicos,
+aplicando padroes de arquitetura distribuida.
+
+3.3 Funcionalidades principais
+
+  a) Reserva temporaria de assentos: ao escolher um assento, o usuario o
+     reserva por um tempo limitado (ex.: 5 minutos). Se o pagamento nao ocorrer
+     nesse prazo, a reserva expira e o assento volta a ficar disponivel.
+
+  b) Pagamento simulado: um servico de pagamento ficticio que aprova, recusa ou
+     falha (por timeout/erro) de forma configuravel, para permitir testar
+     cenarios de sucesso e de falha.
+
+  c) Idempotencia: requisicoes repetidas (retentativas do cliente, duplo clique,
+     reenvio por falha de rede) com a mesma chave de idempotencia produzem um
+     unico efeito, retornando a mesma resposta, sem reservas ou cobrancas
+     duplicadas.
+
+  d) SAGA para compensacao: a compra e tratada como uma transacao distribuida
+     composta por passos (reservar assento -> processar pagamento -> emitir
+     ingresso). Se um passo falha, sao executadas acoes de compensacao (ex.:
+     liberar o assento, estornar pagamento, cancelar pedido).
+
+  e) Transactional Outbox: a gravacao do estado no banco e a publicacao do
+     evento correspondente ocorrem de forma atomica, usando uma tabela "outbox"
+     na mesma transacao local, com um processo separado (relay) que publica os
+     eventos no broker, evitando perda ou duplicacao de mensagens.
+
+3.4 Padroes e conceitos aplicados
+
+  - Reserva com TTL (expiracao automatica) e controle de concorrencia
+  - Chave de idempotencia (Idempotency-Key)
+  - Padrao SAGA (orquestrada ou coreografada) e transacoes compensatorias
+  - Transactional Outbox + consumidores idempotentes
+  - Comunicacao assincrona baseada em eventos
+
+3.5 Resultados esperados
+
+  - Nenhum assento vendido em duplicidade, mesmo sob concorrencia
+  - Nenhuma cobranca duplicada em retentativas
+  - Estado consistente entre servicos apos falhas, via compensacao
+  - Nenhum evento perdido entre o banco e o broker
+  - Demonstracao com cenarios de teste: sucesso, pagamento recusado, expiracao
+    de reserva, requisicao duplicada e falha de servico
+
+3.6 Escopo
+
+  Dentro do escopo: API de eventos/assentos, reservas, pagamento simulado,
+  pedidos, orquestracao SAGA, outbox e testes dos cenarios de falha.
+  Fora do escopo: integracao com gateways de pagamento reais, interface grafica
+  completa e emissao fiscal.
+
+--------------------------------------------------------------------------------
+4. REPOSITORIO GIT
+--------------------------------------------------------------------------------
+
+URL: https://github.com/flaviofilho001/Ingressos
+Colaboradores: flaviofilho001, johnvictor01
+
+Checklist do repositorio:
+  [X] Repositorio criado
+  [X] README.md inicial publicado (modelo abaixo)
+  [X] Todos os integrantes adicionados como colaboradores
+  [ ] Professor adicionado como colaborador/leitor
+  [X] Branch principal (main) protegida; trabalho via branches e pull requests
+
+
+
+================================================================================
 PROJETO 02 — DOCUMENTACAO INICIAL DO PROJETO (ARQUITETURA E MODELAGEM)
 Data de entrega: 06/11/2026
 Disciplina: Sistemas Distribuidos / Engenharia de Software
@@ -169,40 +286,49 @@ em nuvem no Railway e protegidas na borda pelo Cloudflare:
 
 4.1 C4 - NIVEL 1: DIAGRAMA DE CONTEXTO DO SISTEMA (SYSTEM CONTEXT)
 
+No nivel 1 (Contexto), o Sistema de Venda de Ingressos e representado como uma
+unica caixa de software, cercada pelas pessoas e sistemas externos com os quais
+interage (detalhes de borda/infraestrutura como Cloudflare e Railway aparecem
+somente no Nivel 2 - Conteineres):
+
 +-----------------------------------------------------------------------------+
 |                                                                             |
 |                                [ CLIENTE ]                                  |
-|                 (Usuario final comprando ingressos na web)                  |
+|               (Pessoa: usuario final que busca e compra ingressos)          |
 |                                                                             |
 +--------------------------------------+--------------------------------------+
                                        |
-                                       | 1. Seleciona evento e assento
-                                       | 2. Envia pagamento (com cenario simulado)
-                                       | 3. Acompanha status e recebe voucher
+                                       | 1. Consulta eventos e assentos disponiveis
+                                       | 2. Solicita reserva temporaria e envia pagamento
+                                       | 3. Acompanha status da reserva e recebe ingresso
                                        v
 +-----------------------------------------------------------------------------+
 |                                                                             |
-|                    CLOUDFLARE (EDGE / SEGURANCA / CDN)                      |
+|                  [ SISTEMA DE VENDA DE INGRESSOS ]                          |
+|                         (Sistema em escopo)                                 |
 |                                                                             |
-|  - Roteamento de rotas (/api/* -> Microsservicos, /* -> Frontend SPA)       |
-|  - Terminacao SSL/HTTPS e protecao contra ataques DDoS / WAF                |
-|  - Rate Limiting na borda contra bots e esgotamento malicioso               |
+|  Gerencia eventos, mapa de assentos, reservas temporarias com TTL,          |
+|  controle de concorrencia, idempotencia, SAGA com compensacao e             |
+|  publicacao confiavel de eventos.                                           |
 |                                                                             |
-+--------------------------------------+--------------------------------------+
-                                       |
-                                       | HTTPS Seguro
-                                       v
-+-----------------------------------------------------------------------------+
-|                                                                             |
-|             SISTEMA DE VENDA DE INGRESSOS (MICROSSERVICOS NO RAILWAY)       |
-|                                                                             |
-|  - Frontend SPA em React 18/19 com mapa interativo e cronometro de TTL      |
-|  - Reservation Microservice (C# / .NET 10): Assentos, locks e Outbox        |
-|  - Order & SAGA Microservice (C# / .NET 10): Maquina de estados SAGA        |
-|  - Payment Microservice (C# / .NET 10): Pagamento simulado com Strategy     |
-|  - PostgreSQL, Redis e RabbitMQ gerenciados na rede privada                 |
-|                                                                             |
-+-----------------------------------------------------------------------------+
++-------------------+-------------------------------------+-------------------+
+                    |                                     |
+                    | Solicita autorizacao/simulacao      | Envia comprovante/voucher
+                    | (aprovar, recusar, atrasar)         | (planejado / fora do escopo MVP)
+                    v                                     v
++-----------------------------------+   +-------------------------------------+
+| [ PROVEDOR DE PAGAMENTO ]         |   | [ SERVICO DE NOTIFICACAO / E-MAIL ] |
+| (Sistema Externo / Simulado)      |   | (Sistema Externo - Planejado)       |
+|                                   |   |                                     |
+| Processa cobrancas de forma       |   | Envia confirmacao de compra e       |
+| configuravel para testes de       |   | voucher/QR Code ao cliente.         |
+| aprovacao, recusa e atraso.       |   |                                     |
++-----------------------------------+   +-------------------------------------+
+
+NOTA DE STATUS DA DOCUMENTACAO:
+  - Os diagramas e ADRs deste documento descrevem a arquitetura-alvo do projeto.
+  - O status atualizado do que ja esta [Implementado] versus [Planejado] no
+    repositorio e mantido no arquivo README.md a cada entrega.
 
 
 4.2 C4 - NIVEL 2: DIAGRAMA DE CONTÊINERES (CONTAINERS)
@@ -817,55 +943,10 @@ jobs:
    - Ativar regras de Edge Rate Limiting no endpoint de checkout para evitar ataques de concorrencia abusiva.
 
 
-================================================================================
-8. ALINHAMENTO COM OS CRITERIOS DE AVALIACAO DO PROFESSOR
-================================================================================
-
-+-----------------------------------------------------------------------------+
-| 1. ARQUITETURA E DESIGN (PESO: 30%)                                         |
-+-----------------------------------------------------------------------------+
-  * Arquitetura de Microsservicos rigorosa: Bounded Contexts autonomos,
-    Database-per-Service com esquemas isolados e mensageria orientada a eventos.
-  * 6 ADRs documentadas com trade-offs analiticos detalhados.
-  * C4 Model (Niveis 1 e 2) mapeando detalhadamente cada microsservico e infraestrutura.
-  * Padroes corporativos consolidados: SAGA Orquestrada, Transactional Outbox,
-    Idempotent Consumer, Repository, Unit of Work e Strategy.
-
-+-----------------------------------------------------------------------------+
-| 2. IMPLEMENTACAO E CODIGO (PESO: 25%)                                       |
-+-----------------------------------------------------------------------------+
-  * C# 14 / .NET 10 com tipagem forte e boas praticas de Clean Architecture.
-  * Frontend SPA moderno em React com TypeScript e Tailwind CSS.
-  * Setup completo com Docker Compose multi-servico e pipeline de CI no GitHub Actions.
-
-+-----------------------------------------------------------------------------+
-| 3. APRESENTACAO E DOMINIO TECNICO (PESO: 20%)                               |
-+-----------------------------------------------------------------------------+
-  * Roteiro de Demonstracao Pratica:
-      1. Sucesso: Selecao de assento -> reserva com TTL -> pagamento aprovado -> emissao do voucher.
-      2. Compensacao SAGA: Pagamento recusado ou timeout simulado -> reversao automatica da reserva.
-      3. Idempotencia: Disparos duplicados com mesma chave provando debito e reserva unicos.
-      4. Concorrencia: Dois clientes disputando o mesmo assento -> apenas um conclui com sucesso.
-  * Ambos os integrantes com dominio aprofundado dos fluxos e do codigo.
-
-+-----------------------------------------------------------------------------+
-| 4. TESTES E VALIDACAO (PESO: 15%)                                           |
-+-----------------------------------------------------------------------------+
-  * Testes de Concorrencia e Carga: Testes de estresse com multiplas threads
-    disputando o mesmo assento para validar o lock pessimista.
-  * Testes de Resiliencia: Parada programada do RabbitMQ para comprovar a
-    resiliencia do Transactional Outbox.
-  * Testes de Compensacao SAGA: Validacao automatizada de desfazimento de reserva.
-
-+-----------------------------------------------------------------------------+
-| 5. ORIGINALIDADE E PROFUNDIDADE (PESO: 10%)                                 |
-+-----------------------------------------------------------------------------+
-  * Strategy Pattern Dinamico: Alternancia de cenarios de teste em tempo real no front.
-  * Edge Layer com Cloudflare: Seguranca e roteamento eficiente sem desperdicio de recursos.
 
 
 ================================================================================
-9. DIVISAO DETALHADA DE RESPONSABILIDADES ENTRE OS INTEGRANTES
+8. DIVISAO DETALHADA DE RESPONSABILIDADES ENTRE OS INTEGRANTES
 ================================================================================
 
 --------------------------------------------------------------------------------
