@@ -1,4 +1,5 @@
 using Ingressos.ReservationService.Domain.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ingressos.ReservationService.Infrastructure.Persistence;
@@ -116,5 +117,10 @@ public sealed class ReservationDbContext : DbContext
             e.Property(x => x.AtrasoPagamentoMs).HasColumnName("atraso_pagamento_ms").IsRequired();
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em").IsRequired();
         });
+
+        // Tabelas do MassTransit Transactional Outbox / Inbox no mesmo schema transacional.
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
     }
 }
