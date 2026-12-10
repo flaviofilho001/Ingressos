@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ingressos.ReservationService.Domain\Ingressos.ReservationService.Domain.csproj" />
+    <ProjectReference Include="..\Ingressos.ReservationService.Infrastructure\Ingressos.ReservationService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Ingressos.Contracts\Ingressos.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
