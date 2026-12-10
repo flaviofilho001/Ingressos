@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ingressos.ReservationServic
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ingressos.ReservationService.Infrastructure", "services\ReservationService\Ingressos.ReservationService.Infrastructure\Ingressos.ReservationService.Infrastructure.csproj", "{BD0DFA96-7AAF-4847-837D-25C883113ACA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ingressos.ReservationService.Api", "services\ReservationService\Ingressos.ReservationService.Api\Ingressos.ReservationService.Api.csproj", "{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -61,6 +63,18 @@ Global
 		{BD0DFA96-7AAF-4847-837D-25C883113ACA}.Release|x64.Build.0 = Release|Any CPU
 		{BD0DFA96-7AAF-4847-837D-25C883113ACA}.Release|x86.ActiveCfg = Release|Any CPU
 		{BD0DFA96-7AAF-4847-837D-25C883113ACA}.Release|x86.Build.0 = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|x64.Build.0 = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Debug|x86.Build.0 = Debug|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|x64.ActiveCfg = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|x64.Build.0 = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|x86.ActiveCfg = Release|Any CPU
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -71,5 +85,6 @@ Global
 		{F324F16E-697C-FB28-0140-5E2B957955FE} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
 		{5F0E34D5-359D-498B-89DF-645994E609C9} = {F324F16E-697C-FB28-0140-5E2B957955FE}
 		{BD0DFA96-7AAF-4847-837D-25C883113ACA} = {F324F16E-697C-FB28-0140-5E2B957955FE}
+		{2D9828F3-FD40-4EEB-86DE-2D1A5F7604E2} = {F324F16E-697C-FB28-0140-5E2B957955FE}
 	EndGlobalSection
 EndGlobal
