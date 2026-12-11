@@ -72,7 +72,7 @@
     }
   },
   "caos": {
-    "diretorio_compose": ".",
+    "diretorio_compose": "../Ingressos",
     "servico_para_derrubar": "rabbitmq"
   }
 }

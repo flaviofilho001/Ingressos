@@ -1,6 +1,8 @@
-# Guia de Implementação — Parte do John Victor (Branch `John`)
+# Guia de Implementação — Parte do John Victor (Branch `John`) — `[CONCLUÍDO]`
 
-Este documento resume **exatamente o que falta implementar** na branch `John` para fechar 100% da entrega do **Projeto 03 (`11/12/2026`)** e passar com **0 violações** em todos os 6 cenários do kit oficial [`rkulesza/esd-carga-tickets`](https://github.com/rkulesza/esd-carga-tickets).
+> **Status:** Todos os 4 entregáveis abaixo (`PaymentService`, `OrderSagaService`, integração completa no `docker-compose.yml` / `ApiGateway` e `Frontend SPA React 19`) foram implementados e validados com **`16/16` testes `xUnit`** e **`0` violações nos 6 cenários do perfil `padrao`** do kit oficial [`rkulesza/esd-carga-tickets`](https://github.com/rkulesza/esd-carga-tickets).
+
+Este documento mantém o registro de escopo e contratos da frente de **John Victor** para a entrega do **Projeto 03 (`11/12/2026`)**.
 
 ---
 
