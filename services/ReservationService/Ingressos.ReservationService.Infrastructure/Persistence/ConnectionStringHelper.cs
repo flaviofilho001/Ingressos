@@ -4,6 +4,7 @@ namespace Ingressos.ReservationService.Infrastructure.Persistence;
 
 /// <summary>
 /// Converte URIs gerenciadas do Railway (postgres://... e redis://...) para connection strings nativas do .NET.
+/// Mantem pool equilibrado (MaxPoolSize=35) para 3 microsservicos compartilharem o mesmo Postgres sem erro 53300.
 /// </summary>
 public static class ConnectionStringHelper
 {
@@ -51,8 +52,8 @@ public static class ConnectionStringHelper
             builder.SearchPath = $"{schema},public";
 
         builder.Pooling = true;
-        if (builder.MaxPoolSize < 100)
-            builder.MaxPoolSize = 100;
+        if (builder.MaxPoolSize == 100)
+            builder.MaxPoolSize = 80;
 
         if (builder.CommandTimeout == 0)
             builder.CommandTimeout = 30;

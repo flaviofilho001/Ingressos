@@ -22,7 +22,8 @@ public static class MessagingServiceCollectionExtensions
             {
                 o.UsePostgres();
                 o.UseBusOutbox();
-                o.QueryDelay = TimeSpan.FromMilliseconds(250);
+                o.QueryDelay = TimeSpan.FromMilliseconds(200);
+                o.QueryMessageLimit = 500;
                 o.DuplicateDetectionWindow = TimeSpan.FromMinutes(10);
             });
 

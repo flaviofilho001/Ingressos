@@ -278,6 +278,126 @@ public sealed class ReservationApplicationService
         return new ConfiguracaoResponse(cfg.TtlReservaSegundos, cfg.AtrasoPagamentoMs);
     }
 
+    /// <summary>
+    /// Efetiva atomicamente a reserva e marca assentos como 'vendido' (passo da SAGA),
+    /// publicando SeatReservationConfirmedEvent via Transactional Outbox.
+    /// Retorna (Found, Confirmed, StatusAtual, ValorTotal).
+    /// </summary>
+    public async Task<(bool Found, bool Confirmed, string Status, int ValorTotal)> ConfirmarReservaInternaAsync(
+        string reservaId,
+        CancellationToken ct)
+    {
+        string? eventoId = null;
+        HashSet<string>? setores = null;
+
+        var resultado = await _uow.ExecuteInTransactionAsync(async token =>
+        {
+            var reserva = await _reservations.GetByIdWithLockAsync(reservaId, token);
+            if (reserva is null)
+                return (Found: false, Confirmed: false, Status: "not_found", ValorTotal: 0);
+
+            if (reserva.Status == StatusReserva.Confirmada)
+                return (Found: true, Confirmed: true, Status: "confirmada", ValorTotal: reserva.ValorTotalCentavos);
+
+            var agora = DateTimeOffset.UtcNow;
+
+            if (reserva.EstaExpirada(agora))
+            {
+                reserva.Expirar(agora);
+                var idsExp = reserva.Assentos.Select(a => a.AssentoId).ToList();
+                var assentosExp = await _seats.GetByIdsWithLockAsync(reserva.EventoId, idsExp, token);
+                foreach (var a in assentosExp) a.Liberar();
+                _seats.UpdateRange(assentosExp);
+                await _publishEndpoint.Publish(new SeatReservationExpiredEvent(reserva.ReservaId, reserva.EventoId, idsExp, agora), token);
+                await _uow.CommitAsync(token);
+
+                eventoId = reserva.EventoId;
+                setores = assentosExp.Select(a => a.Setor).ToHashSet(StringComparer.Ordinal);
+                return (Found: true, Confirmed: false, Status: "expirada", ValorTotal: reserva.ValorTotalCentavos);
+            }
+
+            if (reserva.Status != StatusReserva.Reservada)
+                return (Found: true, Confirmed: false, Status: reserva.Status.ToContractString(), ValorTotal: reserva.ValorTotalCentavos);
+
+            reserva.Confirmar(agora);
+            var ids = reserva.Assentos.Select(a => a.AssentoId).ToList();
+            var assentos = await _seats.GetByIdsWithLockAsync(reserva.EventoId, ids, token);
+            foreach (var a in assentos) a.ConfirmarVenda();
+            _seats.UpdateRange(assentos);
+
+            await _publishEndpoint.Publish(new SeatReservationConfirmedEvent(
+                reserva.ReservaId,
+                reserva.EventoId,
+                reserva.UsuarioId,
+                ids,
+                reserva.ValorTotalCentavos,
+                agora), token);
+
+            await _uow.CommitAsync(token);
+
+            eventoId = reserva.EventoId;
+            setores = assentos.Select(a => a.Setor).ToHashSet(StringComparer.Ordinal);
+            return (Found: true, Confirmed: true, Status: "confirmada", ValorTotal: reserva.ValorTotalCentavos);
+        }, ct);
+
+        if (eventoId is not null && setores is { Count: > 0 })
+            await _cache.InvalidateSectorsAsync(eventoId, setores, ct);
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Executa compensacao SAGA atomicamente: marca reserva como recusada, devolve assentos para 'disponivel'
+    /// e publica SeatReleasedEvent via Transactional Outbox.
+    /// </summary>
+    public async Task<(bool Found, string Status)> LiberarReservaInternaAsync(
+        string reservaId,
+        string motivo,
+        CancellationToken ct)
+    {
+        string? eventoId = null;
+        HashSet<string>? setores = null;
+
+        var resultado = await _uow.ExecuteInTransactionAsync(async token =>
+        {
+            var reserva = await _reservations.GetByIdWithLockAsync(reservaId, token);
+            if (reserva is null)
+                return (Found: false, Status: "not_found");
+
+            if (reserva.Status is StatusReserva.Recusada or StatusReserva.Cancelada or StatusReserva.Expirada)
+                return (Found: true, Status: reserva.Status.ToContractString());
+
+            if (reserva.Status == StatusReserva.Confirmada)
+                return (Found: true, Status: "confirmada");
+
+            var agora = DateTimeOffset.UtcNow;
+            reserva.Recusar(agora);
+
+            var ids = reserva.Assentos.Select(a => a.AssentoId).ToList();
+            var assentos = await _seats.GetByIdsWithLockAsync(reserva.EventoId, ids, token);
+            foreach (var a in assentos) a.Liberar();
+            _seats.UpdateRange(assentos);
+
+            await _publishEndpoint.Publish(new SeatReleasedEvent(
+                reserva.ReservaId,
+                reserva.EventoId,
+                ids,
+                motivo,
+                agora), token);
+
+            await _uow.CommitAsync(token);
+
+            eventoId = reserva.EventoId;
+            setores = assentos.Select(a => a.Setor).ToHashSet(StringComparer.Ordinal);
+            return (Found: true, Status: "recusada");
+        }, ct);
+
+        if (eventoId is not null && setores is { Count: > 0 })
+            await _cache.InvalidateSectorsAsync(eventoId, setores, ct);
+
+        return resultado;
+    }
+
     public async Task<VendasTesteResponse> ObterVendasTesteAsync(string eventoId, CancellationToken ct)
     {
         await ExpirarVencidasDoEventoAsync(eventoId, ct);

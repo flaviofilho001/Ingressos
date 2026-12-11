@@ -83,6 +83,28 @@ public static class ReservationEndpointExtensions
             return Results.Ok(cfg);
         });
 
+        app.MapPost("/internal/reservas/{reservaId}/confirmar", async (
+            string reservaId,
+            ReservationApplicationService service,
+            CancellationToken ct) =>
+        {
+            var (found, confirmed, status, valorTotal) = await service.ConfirmarReservaInternaAsync(reservaId, ct);
+            if (!found) return Results.NotFound(new { erro = "reserva inexistente" });
+            if (!confirmed) return Results.Conflict(new { reserva_id = reservaId, status });
+            return Results.Ok(new { reserva_id = reservaId, status, valor_total = valorTotal });
+        });
+
+        app.MapPost("/internal/reservas/{reservaId}/liberar", async (
+            string reservaId,
+            string? motivo,
+            ReservationApplicationService service,
+            CancellationToken ct) =>
+        {
+            var (found, status) = await service.LiberarReservaInternaAsync(reservaId, motivo ?? "pagamento_recusado", ct);
+            if (!found) return Results.NotFound(new { erro = "reserva inexistente" });
+            return Results.Ok(new { reserva_id = reservaId, status });
+        });
+
         // 2. Rotas de teste do kit esd-carga-tickets (protegidas por X-Chave-Teste quando configurada)
         var testGroup = app.MapGroup("/_teste").AddEndpointFilter(async (ctx, next) =>
         {

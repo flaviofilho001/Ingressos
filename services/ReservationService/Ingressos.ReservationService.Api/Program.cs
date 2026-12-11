@@ -73,8 +73,8 @@ if (!string.Equals(builder.Configuration["Workers:DisableExpiration"], "true", S
 }
 
 // Controle de admissao para cenarios de pico: devolve 503 (rejeicao controlada) em vez de timeout/500.
-var maxConcurrency = int.TryParse(builder.Configuration["RateLimit:PermitLimit"], out var p) ? p : 250;
-var queueLimit = int.TryParse(builder.Configuration["RateLimit:QueueLimit"], out var q) ? q : 500;
+var maxConcurrency = int.TryParse(builder.Configuration["RateLimit:PermitLimit"], out var p) ? p : 500;
+var queueLimit = int.TryParse(builder.Configuration["RateLimit:QueueLimit"], out var q) ? q : 1500;
 
 builder.Services.AddRateLimiter(options =>
 {
