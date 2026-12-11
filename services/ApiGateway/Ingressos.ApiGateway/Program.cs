@@ -72,10 +72,12 @@ if (!string.IsNullOrWhiteSpace(orderSagaUrl))
     });
 }
 
+builder.Services.AddCors(opt => opt.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddReverseProxy().LoadFromMemory(routes, clusters);
 builder.Services.AddHttpClient("internal", c => c.Timeout = TimeSpan.FromSeconds(120));
 
 var app = builder.Build();
+app.UseCors();
 
 app.MapGet("/health", () => Results.Ok(new
 {
@@ -89,7 +91,6 @@ app.MapGet("/health", () => Results.Ok(new
     }
 }));
 
-// Fallback claro enquanto OrderSagaService (branch John) ainda nao esta conectado ao gateway.
 if (string.IsNullOrWhiteSpace(orderSagaUrl))
 {
     app.MapPost("/reservas/{reservaId}/pagamento", () =>
@@ -98,7 +99,6 @@ if (string.IsNullOrWhiteSpace(orderSagaUrl))
             statusCode: StatusCodes.Status503ServiceUnavailable));
 }
 
-// Coordenacao das rotas de teste /_teste/* entre os microsservicos
 app.MapPost("/_teste/reset", async (HttpContext ctx, IHttpClientFactory httpFactory, CancellationToken ct) =>
 {
     var client = httpFactory.CreateClient("internal");
@@ -129,7 +129,6 @@ app.MapPost("/_teste/carga", async (HttpContext ctx, IHttpClientFactory httpFact
         return Results.Content(err, "application/json", statusCode: (int)res.StatusCode);
     }
 
-    // Propaga o objeto 'config' (ttl_reserva_segundos e atraso_pagamento_ms) para o PaymentService quando ativo.
     if (!string.IsNullOrWhiteSpace(paymentUrl))
     {
         try
@@ -141,10 +140,7 @@ app.MapPost("/_teste/carga", async (HttpContext ctx, IHttpClientFactory httpFact
                 await TryOptionalPostAsync(client, $"{paymentUrl.TrimEnd('/')}/_teste/config", ctx, cfgBytes, ct);
             }
         }
-        catch
-        {
-            // Ignora erro de propagacao opcional quando servico ainda nao existe.
-        }
+        catch { }
     }
 
     return Results.Created("/_teste/carga", new { ok = true });
@@ -174,19 +170,12 @@ app.MapGet("/_teste/vendas", async (string evento_id, HttpContext ctx, IHttpClie
             var payBody = await payResp.Content.ReadAsStringAsync(ct);
             var payNode = JsonNode.Parse(payBody);
             if (payNode is JsonArray arr)
-            {
                 root["pagamentos_aprovados"] = arr;
-            }
             else if (payNode is JsonObject obj && obj["pagamentos_aprovados"] is JsonArray nested)
-            {
                 root["pagamentos_aprovados"] = nested.DeepClone();
-            }
         }
     }
-    catch
-    {
-        // Se PaymentService nao estiver acessivel, mantem lista vazia retornada por ReservationService.
-    }
+    catch { }
 
     return Results.Content(root.ToJsonString(), "application/json", statusCode: StatusCodes.Status200OK);
 });
@@ -203,32 +192,16 @@ static HttpRequestMessage CreateRequest(HttpMethod method, string url, HttpConte
 }
 
 static async Task<HttpResponseMessage> ForwardPostAsync(
-    HttpClient client,
-    string url,
-    HttpContext ctx,
-    byte[]? body,
-    CancellationToken ct)
+    HttpClient client, string url, HttpContext ctx, byte[]? body, CancellationToken ct)
 {
     var req = CreateRequest(HttpMethod.Post, url, ctx);
     if (body is not null)
         req.Content = new ByteArrayContent(body) { Headers = { { "Content-Type", "application/json" } } };
-
     return await client.SendAsync(req, ct);
 }
 
 static async Task TryOptionalPostAsync(
-    HttpClient client,
-    string url,
-    HttpContext ctx,
-    byte[]? body,
-    CancellationToken ct)
+    HttpClient client, string url, HttpContext ctx, byte[]? body, CancellationToken ct)
 {
-    try
-    {
-        using var _ = await ForwardPostAsync(client, url, ctx, body, ct);
-    }
-    catch
-    {
-        // Servicos opcionais ainda nao conectados.
-    }
+    try { using var _ = await ForwardPostAsync(client, url, ctx, body, ct); } catch { }
 }

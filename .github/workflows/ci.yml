@@ -1,4 +1,4 @@
-name: CI Ingressos (.NET 10)
+name: CI Ingressos (.NET 10 & React)
 
 on:
   push:
@@ -45,3 +45,25 @@ jobs:
         env:
           TEST_DATABASE_URL: Host=localhost;Port=5432;Database=ingressos_db;Username=ingressos_user;Password=ingressos_password
         run: dotnet test Ingressos.sln --configuration Release --no-build --verbosity normal
+
+  frontend-ci:
+    name: Build Frontend (React + TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Typecheck e Build de produção (Vite)
+        run: npm run build
