@@ -19,6 +19,8 @@ dist/
 
 # Logs e arquivos temporarios
 *.log
+*.zip
+EngSisDist-ProjetoFinal-*.pdf
 .env
 .env.local
 resultados/
